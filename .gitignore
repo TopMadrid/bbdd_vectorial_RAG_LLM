@@ -1,0 +1,16 @@
+# Claves privadas
+.env
+.env.*
+!.env.example
+
+# Entorno virtual y caches de Python
+.venv/
+__pycache__/
+*.pyc
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Bases de Chroma persistentes
+chroma/
+chroma_db/

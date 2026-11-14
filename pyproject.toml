@@ -1,0 +1,12 @@
+[project]
+name = "curso-bases-vectoriales-llm-rag-ia"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2.8.0",
+    "chromadb>=1.5.9",
+    "jupyter>=1.1.1",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.4",
+    "python-dotenv>=1.2.4",
+]
