@@ -95,7 +95,7 @@ prompt = ChatPromptTemplate.from_template(template)
 
 # Reducimos ruido para usar solo el contexto necesario al LLM para ahorrar tokens
 
-# Usando esta función solo permanecen los 4 fragmentos de texto, separados por lineas en blanco.
+# Usando esta función solo permanecen los fragmentos de texto, separados por lineas en blanco.
 # Descarta doc.metadata y doc.id
 def formatear_docs(docs):
     return "\n\n".join(doc.page_content for doc in docs) #Unimos los textos
@@ -105,7 +105,7 @@ def formatear_docs(docs):
 rag_chain = (
     {
          "question": RunnablePassthrough(),
-         "context": retriever | formatear_docs, # Devuelve los 4 fragmentos mas parecidos semanticamente a la pregunta.
+         "context": retriever | formatear_docs, # Devuelve los fragmentos mas parecidos semanticamente a la pregunta.
     }
     | prompt # armamos el mensaje para el modelo
     | llm # llamamos al modelo de chat
