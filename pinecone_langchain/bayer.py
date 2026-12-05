@@ -93,12 +93,15 @@ embeddings = OpenAIEmbeddings(
     ) # Modelo de pago
 
 # Vectorizamos y almacenamos los chunks en la cloud de la bbdd Pinecone
-docsearch = PineconeVectorStore.from_documents(
-    documents=docs_chunks,
+# (from_documents no reenvía la api_key; pasamos el índice ya conectado con la key del .env)
+docsearch = PineconeVectorStore(
+    index=pinecone_index, # Índice serverless ya conectado con la key del .env
     embedding=embeddings,
-    index_name=INDEX_NAME, # Usa el índice serverless que ya creaste
     namespace=NAMESPACE, # para separar estos datos de otros posibles índices/namespaces
 )
+# IDs fijos: al re-ejecutar se sobrescriben los mismos vectores en vez de duplicarlos
+ids = [f"bayer-{i}" for i in range(len(docs_chunks))]
+docsearch.add_documents(docs_chunks, ids=ids) # Lo hacemos así para que tome la api_key y no la busque en el entorno local
 print("\nChunks embebidos y enviados a Pinecone correctamente.")
 
 # VERIFICAR EN PINECONE CUANTOS VECTORES SE ALMACENARON
@@ -141,8 +144,9 @@ print("Retriever creado a partir del índice Pinecone.")
 # Definir el modelo de chat, prompt y la cadena RAG
 # Modelo de chat (ajusta el modelo según tu cuenta)
 llm = ChatOpenAI(
-    model="gpt-4.1-mini", # modelo LLM que trabaja con 1536 dimensiones
+    model="gpt-4.1-mini", # modelo LLM que cuesta dinero
     temperature=0.1, # respuestas más objetivas, y no imaginativas
+    api_key=openai_api_key
 )
 # Definimos el Prompt siguiendo la filosofia RAG para el documento de Bayer
 template ="""
@@ -211,3 +215,7 @@ for i, doc in enumerate(fragmentos, start=1):
 
 # pc.delete_index(name=INDEX_NAME)
 # print(f"Índice '{INDEX_NAME}' eliminado en Pinecone.")
+
+# Los IDs dependen del orden de los chunks. Si cambias CHUNK_SIZE o CHUNK_OVERLAP, 
+# saldrán menos chunks y en Pinecone quedarán los vectores viejos sobrantes. 
+# En ese caso, borra antes el namespace con pinecone_index.delete(delete_all=True, namespace=NAMESPACE).
