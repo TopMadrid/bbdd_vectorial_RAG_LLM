@@ -1,6 +1,7 @@
 import os
 from pathlib import Path # Para que la ruta se construya a partir de la ubicación del propio script
 import ast
+from langchain_core.documents import Document
 import pandas as pd
 import numpy as np
 
@@ -69,7 +70,10 @@ movies["overview"] = movies["overview"].fillna("").astype(str) # Reemplaza los v
 movies = movies[movies["overview"].str.strip() != ""] # Elimina las filas donde la sinopsis es una cadena vacía (después de eliminar espacios en blanco)
 print(f"\nNúmero de filas tras eliminar filas sin sinopsis:", len(movies))
 
-# Función para convertir la cadena de lista de diccionarios en una lista de clave name
+# 3.5 – Resetear índice para que sea consecutivo y limpio (0, 1, 2, …). Al usar filtros, el índice original se mantiene y puede haber huecos.
+movies = movies.reset_index(drop=True)
+
+# Función para convertir (parsear) la cadena de lista de diccionarios en una lista de clave name
 def parse_name_list(value):
     """
     Convierte una cadena con lista de diccionarios
@@ -94,3 +98,65 @@ movies["countries_list"] = movies["production_countries"].apply(parse_name_list)
 
 print("Ejemplo de géneros, compañías y países procesados:")
 print(movies[["title", "genres_list", "companies_list", "countries_list"]].head())
+
+# Construir el texto a vectorizar y preparar los Document
+# Cada película será un documentos con: 
+# Contenido: título + géneros + paises + duración + sinopsis
+
+def construir_texto(row):
+    title = row["title"] or row["original_title"] or ""
+    overview = row["overview"]
+    genres = ", ".join(row["genres_list"]) if row["genres_list"] else "Sin género especificado"
+    countries = ", ".join(row["countries_list"]) if row["countries_list"] else "País no especificado"
+    runtime = row["runtime"] if not pd.isna(row["runtime"]) else "desconocida"
+    year = int(row["year"]) if not pd.isna(row["year"]) else "año desconocido"
+    
+    texto = (
+        f"Título: {title} ({year}). "
+        f"Géneros: {genres}. "
+        f"Países de producción: {countries}. "
+        f"Duración: {runtime} minutos. "
+        f"Sinopsis: {overview}"
+    )
+    return texto
+
+movies["text_for_embedding"] = movies.apply(construir_texto, axis=1)
+
+print("Ejemplo de texto a vectorizar:")
+for i in range(3):
+    print("\n--- Película", i+1, "---")
+    print(movies["text_for_embedding"].loc[i][:400], "...")
+
+
+# Metadatos: id, título, año, géneros, países, runtime, popularidad, rating, etc.
+lista_metadatos = []
+
+for _, row in movies.iterrows(): # Recorre las filas del DataFrame. _ es la etiqueta de índice. No la usamos
+    metadata = {
+        "id": str(row["id"]),
+        "title": row["title"] or row["original_title"],
+        "original_title": row["original_title"],
+        "year": int(row["year"]) if not pd.isna(row["year"]) else None,
+        "genres": row["genres_list"],
+        "companies": row["companies_list"],
+        "countries": row["countries_list"],
+        "runtime": float(row["runtime"]) if not pd.isna(row["runtime"]) else None,
+        "popularity": float(row["popularity"]) if not pd.isna(row["popularity"]) else None,
+        "vote_average": float(row["vote_average"]) if not pd.isna(row["vote_average"]) else None,
+        "vote_count": float(row["vote_count"]) if not pd.isna(row["vote_count"]) else None,
+    }
+    lista_metadatos.append(metadata)
+# Creamos la columna 'metadata' con un diccionario por fila (la lista va en el mismo orden que las filas)
+movies["metadata"] = lista_metadatos
+
+#     # Creamos un objeto Document de LangChain con el contenido y los metadatos
+#     doc = Document(page_content=row["text_for_embedding"], metadata=metadata)
+#     documents.append(doc)
+
+# print(f"\nNúmero de documentos creados: {len(documents)}")
+# print("\nEjemplo de metadatos del primer documento:")
+# print(documents[0].metadata)
+
+#quiero imprimir los metadatos de la primera fila del DataFrame
+print("\nEjemplo de la primera fila de la columna metadatadel DataFrame:")   
+print(movies["metadata"].iloc[0])
