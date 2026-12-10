@@ -1,7 +1,6 @@
 import os
 from pathlib import Path # Para que la ruta se construya a partir de la ubicación del propio script
 import ast
-from langchain_core.documents import Document
 import pandas as pd
 import numpy as np
 
@@ -149,14 +148,15 @@ for _, row in movies.iterrows(): # Recorre las filas del DataFrame. _ es la etiq
 # Creamos la columna 'metadata' con un diccionario por fila (la lista va en el mismo orden que las filas)
 movies["metadata"] = lista_metadatos
 
-#     # Creamos un objeto Document de LangChain con el contenido y los metadatos
-#     doc = Document(page_content=row["text_for_embedding"], metadata=metadata)
-#     documents.append(doc)
+# Los metadatos de la primera fila del DataFrame
+print("\nEjemplo de la primera fila de la columna metadatadel DataFrame:")
+print(movies["metadata"].iloc[0]) # Imprime el que está en primera posición del DataFrame. No confundir con el índice, que puede no ser 0 si se han filtrado filas antes.
 
-# print(f"\nNúmero de documentos creados: {len(documents)}")
-# print("\nEjemplo de metadatos del primer documento:")
-# print(documents[0].metadata)
-
-#quiero imprimir los metadatos de la primera fila del DataFrame
-print("\nEjemplo de la primera fila de la columna metadatadel DataFrame:")   
-print(movies["metadata"].iloc[0])
+# Guardamos el DataFrame preparado en disco para usarlo en otro script.
+# Usamos Parquet: conserva tipos, fechas, listas y diccionarios (un CSV los convertiría en texto),
+# es seguro de abrir y lo leen otras herramientas. Necesita la librería pyarrow.
+carpeta_salida = carpeta_script.parent / "db_movies_procesadas"
+carpeta_salida.mkdir(exist_ok=True)  # Crea la carpeta si no existe
+RUTA_PARQUET = carpeta_salida / "movies_preparadas.parquet"
+movies.to_parquet(RUTA_PARQUET, index=False)  # index=False: no guarda el índice (0, 1, 2...), no aporta nada
+print(f"\nDataFrame guardado en: {RUTA_PARQUET} ({len(movies)} filas)")

@@ -18,6 +18,7 @@ dependencies = [
     "openai>=3.57.0",
     "pandas>=3.1.2",
     "pinecone<8",
+    "pyarrow>=26.0.1",
     "pypdf>=7.2.0",
     "python-dotenv>=1.2.4",
 ]
